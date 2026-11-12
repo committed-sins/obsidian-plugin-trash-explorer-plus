@@ -26,6 +26,10 @@ export default defineConfig(
 		files: ["**/*.mjs"],
 		extends: [tseslint.configs.disableTypeChecked],
 	},
+	{
+		files: ["**/*.spec.ts", "src/test-adapter.ts"],
+		rules: { "@typescript-eslint/require-await": "off" },
+	},
 	globalIgnores([
 		".obsidian-unpacked",
 		"e2e-vault",

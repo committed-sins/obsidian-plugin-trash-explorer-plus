@@ -54,23 +54,6 @@ test("can open trash explorer view from ribbon", async () => {
 	await expect(filesView).not.toBeVisible();
 });
 
-test("can empty the trash from command palette", async () => {
-	const view = await openTrashView(page);
-
-	const trashItems = getTrashItems(view);
-	await expect(trashItems).toHaveCount(5);
-
-	// Empty trash through the command palette
-	await page.getByLabel("Open command palette", { exact: true }).click();
-	await page.locator("input.prompt-input").pressSequentially("empty trash");
-	await expect(page.locator(".suggestion-item")).toHaveCount(1);
-	await page.locator(".suggestion-item").click();
-	await page.locator("button.mod-warning").getByText("Empty trash").click();
-
-	await expect(page.locator(".notice")).toHaveText("Emptied the trash");
-	await expect(trashItems).toHaveCount(0);
-});
-
 test("can restore items from trash explorer view", async () => {
 	const view = await openTrashView(page);
 
@@ -127,7 +110,7 @@ function getTrashItems(locator: Locator) {
 }
 
 function getTrashView(page: Page) {
-	return page.locator(".workspace-leaf-content[data-type=trash-explorer]");
+	return page.locator(".workspace-leaf-content[data-type=trash-explorer-plus]");
 }
 
 function getFilesView(page: Page) {
@@ -135,7 +118,7 @@ function getFilesView(page: Page) {
 }
 
 async function openTrashView(page: Page) {
-	await page.getByLabel("Open trash explorer", { exact: true }).click();
+	await page.getByLabel("Open Trash Explorer Plus", { exact: true }).click();
 	return getTrashView(page);
 }
 

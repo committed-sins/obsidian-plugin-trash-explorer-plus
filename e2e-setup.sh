@@ -7,7 +7,7 @@ root_path=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)
 obsidian_app_path="${1:-/Applications/Obsidian.app}"
 vault_path="$root_path/e2e-vault"
 obsidian_unpacked_path="$root_path/.obsidian-unpacked"
-plugin_path="$vault_path/.obsidian/plugins/obsidian-trash-explorer"
+plugin_path="$vault_path/.obsidian/plugins/trash-explorer-plus"
 
 if [ ! -e "$obsidian_app_path" ]; then
     echo "Obsidian not found at $obsidian_app_path. Make sure Obsidian is installed."
@@ -36,6 +36,7 @@ echo "Linking built plugin to $plugin_path..."
 mkdir -p "$plugin_path"
 ln -fs "$root_path/manifest.json" "$plugin_path/manifest.json"
 ln -fs "$root_path/main.js" "$plugin_path/main.js"
+ln -fs "$root_path/styles.css" "$plugin_path/styles.css"
 echo "Done."
 
 echo

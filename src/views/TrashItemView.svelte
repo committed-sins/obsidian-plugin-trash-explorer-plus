@@ -20,6 +20,7 @@
 	<div class="textcontainer">
 		<div class="name" aria-label={item.basename}>{item.basename}</div>
 		<div class="info">{itemStats}</div>
+<div class="info" title={item.details}>{item.details}</div>
 	</div>
 	<div class="buttons">
 		<button aria-label="Restore" onclick={() => restoreItem(item)}>

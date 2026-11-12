@@ -1,17 +1,7 @@
-import * as nodePath from "path";
-
-const isNodeAvailable = typeof nodePath?.basename === "function";
-
-/**
- * Wrapper for Node's path.basename with a fallback for mobile devices.
- */
-export const basename = isNodeAvailable
-	? nodePath.basename
-	: (path: string) => path.match(/([^/]+)\/?$/)?.[1] || path;
-
-/**
- * Wrapper for Node's path.dirname with a fallback for mobile devices.
- */
-export const dirname = isNodeAvailable
-	? nodePath.dirname
-	: (path: string) => path.match(/^(.+)\/.+/)?.[1] || ".";
+/** Vault paths use forward slashes; no Node dependency on mobile. */
+export const basename = (path: string) => path.replace(/\/$/, "").split("/").pop() || path;
+export const dirname = (path: string) => {
+	const clean = path.replace(/\/$/, "");
+	const index = clean.lastIndexOf("/");
+	return index < 0 ? "." : clean.slice(0, index) || "/";
+};

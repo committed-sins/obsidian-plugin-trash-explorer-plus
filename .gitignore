@@ -36,3 +36,11 @@ data.json
 /e2e-vault/.obsidian/plugins/obsidian-trash-explorer/
 /e2e-vault/.trash/
 /.obsidian-unpacked/
+
+.env.local
+.env.*.local
+
+
+npm-audit.local.json
+
+/e2e-vault/.obsidian/plugins/trash-explorer-plus/

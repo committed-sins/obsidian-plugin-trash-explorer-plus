@@ -9,7 +9,7 @@ export type TrashExplorerViewNode = {
 	nodes: TrashExplorerViewNode[];
 };
 
-export const VIEW_TYPE = "trash-explorer";
+export const VIEW_TYPE = "trash-explorer-plus";
 
 export class TrashExplorerView extends ItemView {
 	icon = "trash";
@@ -28,7 +28,7 @@ export class TrashExplorerView extends ItemView {
 	}
 
 	getDisplayText(): string {
-		return "Trash explorer";
+		return "Trash Explorer Plus";
 	}
 
 	async onOpen(): Promise<void> {
@@ -38,8 +38,10 @@ export class TrashExplorerView extends ItemView {
 			props: {
 				trash: this.trash,
 				restoreItem: async (item: TrashItem) => {
-					if (await this.restoreFile(item)) {
-						await this.refresh();
+					try {
+						if (await this.restoreFile(item)) await this.refresh();
+					} catch (error) {
+						new Notice(`Trash Explorer Plus: ${String(error)}`, 10000);
 					}
 				},
 				deleteItem: async (item: TrashItem) => {
@@ -124,8 +126,14 @@ export class ConfirmModal extends Modal {
 					.setButtonText(this.submitText)
 					.setWarning()
 					.onClick(async () => {
-						await this.onSubmit();
-						this.close();
+							button.setDisabled(true);
+							try {
+								await this.onSubmit();
+								this.close();
+							} catch (error) {
+								new Notice(`Trash Explorer Plus: ${String(error)}`, 10000);
+								button.setDisabled(false);
+							}
 					})
 			)
 			.addButton((button) =>

@@ -1,42 +1,74 @@
-# Obsidian Trash Explorer
+# Trash Explorer Plus
 
-A plugin for [Obsidian](https://obsidian.md) that makes it possible to list, restore, and delete files in the _.trash_ folder in your Obsidian vault. This is useful if you're having trouble accessing hidden folders, such as on iOS.
+Explore, restore and optionally expire Obsidian trash, with a retention clock on each device.
 
-[Install Trash Explorer from Obsidian community plugins.](https://obsidian.md/plugins?id=obsidian-trash-explorer)
+An independent MIT-licensed extension of [Trash Explorer by Per Mortensen](https://github.com/proog/obsidian-trash-explorer), developed by **Committed Sins — Michael J. Stallinger**. This is not an official upstream release.
 
-![Screenshot of the trash explorer view](https://github.com/proog/obsidian-trash-explorer/raw/main/screenshot.png)
+**Development preview 0.1.0.** Automatic cleanup is **off** by default. Desktop/mobile live validation is pending. Do not enable the original Trash Explorer and Plus together.
 
-## Usage
+## What Plus adds
 
-> **Important:** this plugin works only with Obsidian's own _.trash_ folder. It does not work with the system trash.
->
-> To enable this, open the settings and go to _File & Links_, then set _Deleted files_ to _Move to Obsidian trash_.
+- Configurable retention, initially 60 days, measured from first observation on each device.
+- Optional startup, interval and best-effort quit cleanup; manual cleanup with confirmation.
+- System trash (default) or explicit permanent deletion. An unavailable system trash leaves files in place.
+- A fresh UUID container for every deletion, including same-name/same-content notes deleted again.
+- Shared, versioned `entry.json` origin metadata with deleting device name/ID and original path.
+- Device-local first-seen index, device identity and device name using Obsidian vault-specific local storage.
+- Original-path restore, including on another device that received the payload and its metadata.
+- Explicit adoption of legacy `.trash` items, assigning fresh IDs and starting a full retention period now.
+- Protection for younger folder contents, incomplete sync, invalid metadata and unmanaged material.
 
-Click the trash explorer icon in the ribbon or use _Show trash explorer_ from the command palette. Then you can restore or delete files and folders with the buttons in the trash explorer view. It's also possible to delete all trashed files with the _Empty trash_ command.
+Set **Files and links → Deleted files → Move to Obsidian trash**. Other deletion settings retain their native behavior. New ordinary vault items sent through the adapter's public `trashLocal()` method are moved to a fresh UUID container. Standard system-trash and permanent-delete operations are not intercepted. Hidden/configuration paths fall back to Obsidian's native trash and remain unmanaged.
 
-Items are restored to a vault location matching their location in the trash. For instance, `.trash/Recipes/Belgian waffles.md` will be restored to `Recipes/Belgian waffles.md`, creating any intermediate folders if they don't exist. If the restore path already exists in the vault, the item will not be restored; you'll have to rename the existing file to something else first.
+The plugin wraps the local-trash adapter method while loaded and restores the original method on unload when still owned. Other plugins that replace deletion methods can conflict. Direct filesystem deletions, native deletion while Plus is disabled and deletion paths bypassing this method cannot be captured. Such legacy items remain visible and are never automatically adopted or expired.
 
-## Limitations
+## Mixed sync setups
 
-This plugin is at the mercy of where Obsidian places trashed items, as it has no access to their original location. In particular, Obsidian always moves items to the root of the `.trash` folder, regardless of their parent folder structure, so any parent folders will not be preserved when restoring. For instance, trashing the file `Recipes/Belgian waffles.md` will move it to `.trash/Belgian waffles.md`, and restoring it will move it to `Belgian waffles.md` in the root of the vault.
+```text
+.trash/
+  teplus-<unique deletion UUID>/
+    entry.json
+    My note.md
+```
+
+The entry records origin, not retention authority. Devices that sync `.trash` may see the same deletion at different times and start independent full retention periods. Devices excluding `.trash` maintain their own unrelated trash. There is no shared mutable index and no merge of device clocks. Cleanup on one device may propagate through your sync service; later cleanup on another device is harmless.
+
+An offline device can retain an old index after a deletion was cleaned elsewhere. A later same-name deletion lives in a different UUID container, so it cannot inherit the old observation—even if the note bytes are identical. The UUID is generated at capture/adoption, not inferred during later scanning. Payloads within a UUID container are treated as one immutable deletion generation: do not manually replace files inside an existing container or reuse its UUID. Missing/newly arriving descendants get fresh observations.
+
+Sync the entire container, including `entry.json`, if you sync `.trash`. Missing/invalid metadata protects the payload from automatic cleanup; missing payload creates no age record. A sync service that cannot propagate deletions may resurrect old entries: configure deletion propagation separately. The plugin does not manage remote history or the OS recycle bin's own retention.
+
+## Setup
+
+1. Copy `main.js`, `manifest.json`, `styles.css` to `.obsidian/plugins/trash-explorer-plus/`, or install a published preview through BRAT.
+2. Disable **Trash Explorer**, then enable **Trash Explorer Plus**. Restart/reload Obsidian after changing the on-disk activation list externally.
+3. Set this device's display name in settings. Its UUID identity is stable locally; names can change without affecting existing deletion records.
+4. Test deletion and restoration with disposable notes before enabling automatic cleanup.
+5. Optionally run **Adopt existing trash for retention**. This moves legacy items, deletes nothing and starts retention now. Old deletion time/device are unknown; legacy original folders cannot be reconstructed, so adoption restores to the vault root. Technical `teplus-` folders are skipped.
+6. Choose retention/destination and enable automatic cleanup when ready.
+
+The palette also provides **Show trash explorer**, **Refresh trash index**, and **Clean expired trash now**. Manual expiry cleanup requires confirmation even when automatic cleanup is disabled. Individual permanent deletion retains the upstream confirmation. The separate **Empty trash** command preserves the upstream behavior: after explicit confirmation it permanently removes ALL current trash contents, including unmanaged and incomplete entries, regardless of retention or destination settings.
+
+## Storage and recovery
+
+- Minimum Obsidian: **1.8.7**; desktop and mobile targets.
+- Synced `data.json`: cleanup preferences only. Enabling cleanup or changing its destination applies wherever these preferences sync.
+- Vault-local Obsidian storage key `trash-explorer-plus:local:v1`: device ID/name and first-seen observations. This is not a vault JSON file and is not synchronized by ordinary vault file sync.
+- Shared `.trash/teplus-<UUID>/entry.json`: versioned JSON with origin metadata, no local retention clock. Device names and original paths travel with this file.
+- Losing local storage starts full observation periods again. Clock rollback resets future observations conservatively. A forward clock jump can expire items earlier in real elapsed time; a trustworthy local clock is required.
+- Invalid/future metadata stays unmanaged; unsupported local-index versions prevent startup rather than overwriting them. Metadata is written after the payload move, so interruption cannot make an incomplete capture eligible.
+- If capture fails after moving a payload, the original file remains inside its UUID folder. Recover it manually through the view or filesystem; do not delete technical folders assuming they are empty.
+- Desktop symlinks/junctions are refused, including descendants. No file contents are hashed or copied to the index.
+
+Quit cleanup is best effort only. Closed/mobile-suspended apps do no scheduled work. Startup and interval checks handle subsequent eligibility. File-based sync has no global transaction: UUID generation avoids name-reuse confusion, but does not provide distributed locking against arbitrary manual edits or competing restore operations.
 
 ## Development
 
-### UI testing
-
 ```sh
-# tl;dr
-npm install
-./e2e-setup.sh /path/to/obsidian.app
-npm run e2e
+npm ci
+npm run check
+npm run deploy
 ```
 
-Running `npm run e2e` tests the plugin in an actual Obsidian app using [Playwright](https://playwright.dev). Each Playwright test restores a test vault, launches Obsidian, and performs automated actions to smoke-test the plugin in a real environment.
+Deployment uses `OBSIDIAN_VAULT` or ignored `.env.local` and copies only the three artifacts, preserving settings and activation. See [architecture](docs/architecture.md), [validation](docs/validation.md), [roadmap](docs/roadmap.md) and [third-party notices](THIRD_PARTY_NOTICES.md).
 
-Before running `npm run e2e`, it's necessary to run `e2e-setup.sh` in a terminal and follow its instructions. The purpose of this script is to create a copy of Obsidian's files that are usable by Playwright as well as to configure Obsidian itself. The script has currently only been tested on macOS - it may or may not work on other operating systems (please make a PR!).
-
-> As for why the setup script is necessary:
->
-> It used to be possible to automate the regular Obsidian executable from Playwright, but starting with an Obsidian update in 2024 the app could no longer be launched without timing out. This is likely due to the [EnableNodeCliInspectArguments](https://www.electronjs.org/docs/latest/tutorial/fuses#nodecliinspect) fuse being disabled, a known issue that's also mentioned in the [Playwright documentation](https://playwright.dev/docs/api/class-electron). Flipping Electron fuses in a packaged app changes the app's signature which makes the OS refuse to launch it. This project tries to work around it by extracting the JavaScript source files from the Obsidian app using Electron's ASAR tool, then launch those with Electron itself.
->
-> Additionally, the E2E tests rely on a known test vault as the tests do manipulate real files in a real folder. As it's not currently possible to open a vault from the CLI unless Obsidian has previously opened it, it's necessary to manually open the `e2e-vault` in the unpacked Obsidian app before tests can be run against it.
+The inherited Playwright harness requires a separately configured, unpacked Obsidian and disposable `e2e-vault`; it is not run against a personal vault. Automated tests do not establish live desktop/mobile behavior.
